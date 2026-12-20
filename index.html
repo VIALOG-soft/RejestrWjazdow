@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080d17">
+  <meta name="description" content="Rejestr Wjazdów — lokalny program ANPR/LPR dla Windows. Odczyt tablic z kamer IP, historia zdarzeń, zdjęcia i raporty.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Rejestr Wjazdów — lokalny system ANPR/LPR">
+  <meta property="og:description" content="Odczyt tablic z kamer IP i lokalna ewidencja zdarzeń na komputerze z Windows.">
+  <title>Rejestr Wjazdów | Lokalny system ANPR/LPR</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080d17;
+      --surface: #0e1725;
+      --surface-raised: #111d2c;
+      --line: #203047;
+      --line-strong: #315267;
+      --text: #e9f1fb;
+      --muted: #91a3b8;
+      --cyan: #45d7e8;
+      --cyan-soft: #b7eef3;
+      --green: #6ed6a8;
+      --content: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.65 "Segoe UI", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    a { color: inherit; }
+    img { max-width: 100%; }
+    ::selection { background: #1f6b79; color: #fff; }
+    :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+    .container { width: min(var(--content), calc(100% - 44px)); margin-inline: auto; }
+    .muted { color: var(--muted); }
+
+    /* Nawigacja */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid #203047;
+      background: rgba(8, 13, 23, .96);
+    }
+    .nav-wrap {
+      min-height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      width: 4px;
+      height: 34px;
+      border-radius: 2px;
+      background: var(--cyan);
+    }
+    .brand-name {
+      display: block;
+      font-size: 13px;
+      font-weight: 750;
+      letter-spacing: 1.25px;
+      line-height: 1.25;
+    }
+    .brand-sub {
+      display: block;
+      margin-top: 4px;
+      color: #8296ad;
+      font-size: 9px;
+      letter-spacing: 1.7px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 25px; }
+    .nav-links a {
+      color: #a4b4c7;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links .nav-download { color: var(--cyan-soft); }
+    .menu-toggle {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 19px;
+    }
+
+    /* Wprowadzenie */
+    .hero {
+      padding: 82px 0 78px;
+      border-bottom: 1px solid #172638;
+      background: radial-gradient(720px 360px at 78% 0%, rgba(28, 83, 105, .17), transparent 70%);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, .9fr) minmax(430px, 1.1fr);
+      gap: 64px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: #9bdde5;
+      font: 700 10px/1.4 Consolas, monospace;
+      letter-spacing: 1.35px;
+      text-transform: uppercase;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+    }
+    h1 {
+      max-width: 560px;
+      margin: 20px 0 18px;
+      font-size: clamp(38px, 4.5vw, 56px);
+      font-weight: 650;
+      line-height: 1.1;
+      letter-spacing: -1.7px;
+    }
+    h1 span { color: var(--cyan); }
+    .hero-lead {
+      max-width: 535px;
+      margin: 0;
+      color: #acbbcd;
+      font-size: 16px;
+      line-height: 1.75;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 27px; }
+    .button {
+      min-height: 43px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 9px 15px;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: #111f30;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 650;
+      text-decoration: none;
+      transition: border-color .15s, background .15s;
+    }
+    .button:hover { border-color: #4a8298; background: #172a3d; }
+    .button.primary {
+      border-color: #26798a;
+      background: #124251;
+      color: #e1fbfd;
+    }
+    .button.primary:hover { border-color: var(--cyan); background: #165364; }
+    .button .arrow { color: var(--cyan); font-size: 15px; }
+    .hero-details {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 19px;
+      margin-top: 25px;
+      color: #8fa2b8;
+      font-size: 11px;
+    }
+    .hero-details span { white-space: nowrap; }
+    .hero-details span + span::before {
+      content: "";
+      display: inline-block;
+      width: 3px;
+      height: 3px;
+      margin: 0 11px 3px 0;
+      border-radius: 50%;
+      background: #4a8493;
+    }
+
+    /* Film — miniatura prowadzi bezpośrednio do YouTube.
+       Nie używamy iframe, który na części konfiguracji GitHub Pages zwraca błąd 153. */
+    .film { min-width: 0; }
+    .film-heading {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 11px;
+    }
+    .film-heading strong { font-size: 13px; font-weight: 650; }
+    .film-heading span { color: #8296ac; font: 10px Consolas, monospace; letter-spacing: .8px; }
+    .film-link {
+      position: relative;
+      display: block;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      border: 1px solid #35566a;
+      border-radius: 10px;
+      background: #050a11;
+      text-decoration: none;
+    }
+    .film-link img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: .88;
+      transition: opacity .2s, transform .2s;
+    }
+    .film-link:hover img { opacity: 1; transform: scale(1.015); }
+    .film-play {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(0deg, rgba(3, 8, 14, .48), transparent 55%);
+    }
+    .film-play span {
+      width: 58px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      padding-left: 3px;
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 10px;
+      background: #d92336;
+      color: white;
+      font-size: 19px;
+      box-shadow: 0 5px 24px #0008;
+    }
+    .film-caption {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      color: #8599af;
+      font-size: 11px;
+    }
+    .film-caption a { color: var(--cyan-soft); text-decoration: none; }
+    .film-caption a:hover { text-decoration: underline; }
+
+    /* Funkcje */
+    .section { padding: 76px 0; }
+    .section + .section { border-top: 1px solid #172638; }
+    .section-heading { max-width: 680px; margin-bottom: 30px; }
+    .section-heading h2 {
+      margin: 12px 0 9px;
+      font-size: clamp(27px, 3vw, 36px);
+      font-weight: 620;
+      line-height: 1.2;
+      letter-spacing: -.8px;
+    }
+    .section-heading p { margin: 0; color: var(--muted); font-size: 14px; }
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
+    .feature {
+      min-height: 166px;
+      padding: 21px 22px 23px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: rgba(14, 23, 37, .44);
+    }
+    .feature-no {
+      color: #58b9c8;
+      font: 10px Consolas, monospace;
+      letter-spacing: 1px;
+    }
+    .feature h3 { margin: 13px 0 6px; font-size: 15px; font-weight: 650; }
+    .feature p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+
+    /* Przebieg pracy */
+    .workflow {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .workflow article { padding: 22px 24px 23px 0; }
+    .workflow article + article { padding-left: 24px; border-left: 1px solid var(--line); }
+    .workflow small { color: var(--cyan); font: 11px Consolas, monospace; }
+    .workflow h3 { margin: 10px 0 6px; font-size: 15px; font-weight: 650; }
+    .workflow p { margin: 0; color: var(--muted); font-size: 12px; }
+
+    /* Lokalność i informacje praktyczne */
+    .local-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 50px;
+      align-items: start;
+    }
+    .local-copy h2 {
+      margin: 11px 0 12px;
+      font-size: clamp(27px, 3vw, 35px);
+      font-weight: 620;
+      line-height: 1.2;
+      letter-spacing: -.8px;
+    }
+    .local-copy p { margin: 0; color: #a2b3c6; font-size: 13px; }
+    .local-facts { border-top: 1px solid var(--line); }
+    .local-fact {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .local-fact span:first-child { color: #8296ac; }
+    .local-fact span:last-child { color: #dce8f4; text-align: right; }
+    .notes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 38px;
+      margin-top: 40px;
+      padding-top: 25px;
+      border-top: 1px solid var(--line);
+    }
+    .notes h3 { margin: 0 0 6px; font-size: 13px; font-weight: 650; }
+    .notes p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+
+    /* Pobieranie i stopka */
+    .download-section {
+      padding: 55px 0 62px;
+      border-top: 1px solid var(--line);
+      background: #0b1421;
+    }
+    .download-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 30px;
+    }
+    .download-copy h2 { margin: 0 0 5px; font-size: 23px; font-weight: 620; letter-spacing: -.4px; }
+    .download-copy p { margin: 0; color: var(--muted); font-size: 12px; }
+    .download-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .hero-license-note { margin: 13px 0 0; color: #8196ad; font-size: 11px; }
+    .download-intro { max-width: 720px; margin-bottom: 27px; }
+    .download-intro h2 { margin: 11px 0 8px; font-size: clamp(27px, 3vw, 35px); font-weight: 620; line-height: 1.2; letter-spacing: -.8px; }
+    .download-intro p { margin: 0; color: var(--muted); font-size: 13px; }
+    .download-main {
+      display: flex; align-items: center; justify-content: space-between; gap: 24px;
+      padding: 21px 23px; border: 1px solid #2b5062; border-radius: 9px;
+      background: #0e1b29;
+    }
+    .download-main small { color: #83b9c3; font: 10px Consolas, monospace; letter-spacing: 1px; }
+    .download-main h3 { margin: 5px 0 3px; font-size: 17px; font-weight: 650; }
+    .download-main p { margin: 0; color: var(--muted); font-size: 11px; }
+    .button-large { min-height: 50px; padding: 12px 21px; font-size: 13px; white-space: nowrap; }
+    .license-notice { margin: 12px 0 28px; color: #b7c8d8; font-size: 11px; }
+    .license-notice strong { color: #e7f2fb; }
+    .license-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .license-card { padding: 22px 23px; border: 1px solid var(--line); border-radius: 8px; background: rgba(14, 23, 37, .55); }
+    .license-label { color: #68c4d0; font: 10px Consolas, monospace; letter-spacing: 1px; text-transform: uppercase; }
+    .license-card h3 { margin: 10px 0 7px; font-size: 18px; font-weight: 650; }
+    .license-card p { margin: 0; color: var(--muted); font-size: 12px; }
+    .license-card ol { margin: 15px 0 18px; padding-left: 19px; color: #b4c3d3; font-size: 11px; }
+    .license-card li { padding: 3px 0 3px 3px; }
+    .license-card .button { margin-top: 2px; }
+    .contact-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 18px;
+      margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line);
+    }
+    .contact-strip h3 { margin: 0 0 3px; font-size: 14px; }
+    .contact-strip p { margin: 0; color: var(--muted); font-size: 11px; }
+    .contact-strip a.email-address { color: var(--cyan-soft); text-decoration: none; }
+    .contact-strip a.email-address:hover { text-decoration: underline; }
+    footer { border-top: 1px solid var(--line); background: #070c14; }
+    .footer-wrap {
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      color: #71859c;
+      font-size: 10px;
+    }
+    .footer-links { display: flex; gap: 17px; flex-wrap: wrap; }
+    .footer-links a { color: #91a6bc; text-decoration: none; }
+    .footer-links a:hover { color: var(--cyan-soft); }
+
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 38px; }
+      .hero-copy { max-width: 690px; }
+      .film { width: min(720px, 100%); }
+      .local-layout { gap: 30px; }
+    }
+    @media (max-width: 700px) {
+      .container { width: min(100% - 30px, var(--content)); }
+      .nav-wrap { min-height: 64px; }
+      .menu-toggle { display: inline-grid; place-items: center; }
+      .nav-links {
+        position: absolute;
+        top: 100%; left: 0; right: 0;
+        display: none;
+        align-items: stretch;
+        gap: 0;
+        padding: 8px 15px 14px;
+        border-bottom: 1px solid var(--line);
+        background: #080d17;
+      }
+      .nav-links.open { display: grid; }
+      .nav-links a { padding: 10px 6px; }
+      .nav-links .nav-download { margin-top: 4px; }
+      .hero { padding: 57px 0 53px; }
+      h1 { font-size: clamp(36px, 10vw, 49px); letter-spacing: -1.3px; }
+      .hero-lead { font-size: 14px; }
+      .hero-actions .button { flex: 1 1 175px; }
+      .section { padding: 58px 0; }
+      .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .feature { min-height: 170px; padding: 17px; }
+      .workflow { grid-template-columns: 1fr; }
+      .workflow article { padding: 18px 0; }
+      .workflow article + article { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+      .local-layout { grid-template-columns: 1fr; gap: 26px; }
+      .notes { gap: 20px; }
+      .download-wrap { align-items: flex-start; flex-direction: column; }
+      .download-main { align-items: flex-start; flex-direction: column; }
+      .license-grid { grid-template-columns: 1fr; }
+      .contact-strip { align-items: flex-start; flex-direction: column; }
+      .footer-wrap { padding: 20px 0; align-items: flex-start; flex-direction: column; }
+    }
+    @media (max-width: 430px) {
+      .brand-name { font-size: 11px; }
+      .brand-sub { font-size: 8px; letter-spacing: 1.2px; }
+      .brand-mark { height: 30px; }
+      .hero-details { display: grid; gap: 5px; }
+      .hero-details span + span::before { display: none; }
+      .feature-grid, .notes { grid-template-columns: 1fr; }
+      .feature { min-height: 0; }
+      .film-caption { align-items: flex-start; flex-direction: column; gap: 4px; }
+      .local-fact { gap: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="#start" aria-label="Rejestr Wjazdów — strona główna">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>
+          <span class="brand-name">REJESTR WJAZDÓW</span>
+          <span class="brand-sub">LOKALNY SYSTEM ANPR / LPR</span>
+        </span>
+      </a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="Otwórz menu" aria-expanded="false">☰</button>
+      <nav class="nav-links" id="navLinks" aria-label="Nawigacja główna">
+        <a href="#funkcje">Funkcje</a>
+        <a href="#jak-dziala">Jak działa</a>
+        <a href="#film">Film</a>
+        <a href="#informacje">Informacje</a>
+        <a href="#pobieranie">Licencja</a>
+        <a href="#kontakt">Kontakt</a>
+        <a class="nav-download" href="https://github.com/rejestrwjazdow/RejestrWjazdow/releases/latest/download/REJESTR_WJAZDOW_Setup.exe">Pobierz EXE ↓</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="start">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">Ewidencja wjazdów z kamer IP</span>
+          <h1>Tablice z kamer.<br><span>Historia w jednym miejscu.</span></h1>
+          <p class="hero-lead">Rejestr Wjazdów to program ANPR/LPR dla Windows 10 i 11. Odczytuje tablice z obrazu kamer IP, zapisuje zdarzenia i pozwala przeglądać je w lokalnym panelu.</p>
+          <div class="hero-actions">
+            <a class="button primary" href="https://github.com/rejestrwjazdow/RejestrWjazdow/releases/latest/download/REJESTR_WJAZDOW_Setup.exe">Pobierz instalator EXE <span class="arrow">↓</span></a>
+            <a class="button" href="#film">Zobacz film <span class="arrow">↓</span></a>
+          </div>
+          <p class="hero-license-note">Instalator jest bezpłatny. Do działania programu potrzebna jest licencja testowa lub komercyjna.</p>
+          <div class="hero-details" aria-label="Podstawowe informacje">
+            <span>Windows 10 / 11</span>
+            <span>RTSP i HLS/M3U8</span>
+            <span>Lokalna baza SQLite</span>
+          </div>
+        </div>
+
+        <div class="film" id="film">
+          <div class="film-heading">
+            <strong>Rejestr Wjazdów — prezentacja</strong>
+            <span>01:00 MIN</span>
+          </div>
+          <a class="film-link" href="https://youtu.be/w3gRdfqReO4" target="_blank" rel="noopener noreferrer" aria-label="Obejrzyj film prezentujący Rejestr Wjazdów na YouTube">
+            <img src="https://i.ytimg.com/vi/w3gRdfqReO4/hqdefault.jpg" alt="Miniatura filmu prezentującego program Rejestr Wjazdów" loading="lazy">
+            <span class="film-play" aria-hidden="true"><span>▶</span></span>
+          </a>
+          <div class="film-caption">
+            <span>Krótki pokaz interfejsu i działania programu.</span>
+            <a href="https://youtu.be/w3gRdfqReO4" target="_blank" rel="noopener noreferrer">Otwórz na YouTube ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="funkcje">
+      <div class="container">
+        <div class="section-heading">
+          <span class="eyebrow">Możliwości programu</span>
+          <h2>Co można zrobić w Rejestrze Wjazdów</h2>
+          <p>Najważniejsze funkcje związane z odczytem tablic i prowadzeniem ewidencji.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature">
+            <span class="feature-no">01 / KAMERY</span>
+            <h3>Źródła obrazu</h3>
+            <p>Dodawanie kamer IP i konfiguracja strumieni RTSP oraz HLS/M3U8. Podgląd stanu źródeł dostępny jest w panelu.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-no">02 / ANPR</span>
+            <h3>Odczyt i historia</h3>
+            <p>Rozpoznane tablice trafiają do historii zdarzeń. Wpisy można wyszukiwać i filtrować według dostępnych danych.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-no">03 / ZDJĘCIA</span>
+            <h3>Archiwum zdjęć</h3>
+            <p>Zdjęcia pojazdów i wycinki tablic są powiązane z zapisanymi zdarzeniami i dostępne w archiwum.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-no">04 / LISTY</span>
+            <h3>Biała i czarna lista</h3>
+            <p>Własne listy numerów oraz powiadomienia po potwierdzonym odczycie tablicy znajdującej się na jednej z nich.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-no">05 / RAPORTY</span>
+            <h3>Zestawienia i eksport</h3>
+            <p>Raporty dla wybranego okresu, podsumowania według kamer oraz eksport zapisanych danych do CSV.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-no">06 / INTEGRACJE</span>
+            <h3>Bramy i szlabany</h3>
+            <p>Konfiguracja sterowania wybranymi urządzeniami przez dostępne sterowniki. Zgodność zależy od modelu i jego API.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-no">07 / SYSTEM</span>
+            <h3>Stan komputera</h3>
+            <p>Panel może pokazywać obciążenie CPU, RAM i GPU oraz podstawowe informacje o pracy silnika AI.</p>
+          </article>
+          <article class="feature">
+            <span class="feature-no">08 / DANE</span>
+            <h3>Lokalna baza SQLite</h3>
+            <p>Historia ewidencji jest przechowywana w bazie SQLite na komputerze, na którym działa program.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="jak-dziala">
+      <div class="container">
+        <div class="section-heading">
+          <span class="eyebrow">Praca z programem</span>
+          <h2>Od kamery do wpisu w historii</h2>
+          <p>Podstawowa konfiguracja sprowadza się do dodania źródła obrazu i sprawdzenia odczytów.</p>
+        </div>
+        <div class="workflow">
+          <article>
+            <small>ETAP 01</small>
+            <h3>Dodaj kamerę</h3>
+            <p>Wprowadź nazwę, lokalizację i adres strumienia kamery IP.</p>
+          </article>
+          <article>
+            <small>ETAP 02</small>
+            <h3>Uruchom analizę</h3>
+            <p>Program analizuje obraz i próbuje odczytać widoczne na nim tablice rejestracyjne.</p>
+          </article>
+          <article>
+            <small>ETAP 03</small>
+            <h3>Sprawdź zdarzenia</h3>
+            <p>Przeglądaj historię, przypisane zdjęcia, listy i raporty.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="informacje">
+      <div class="container">
+        <div class="local-layout">
+          <div class="local-copy">
+            <span class="eyebrow">Sposób działania</span>
+            <h2>Program działa lokalnie na komputerze z Windows.</h2>
+            <p>Panel jest otwierany w przeglądarce na urządzeniu uruchamiającym Rejestr Wjazdów. Dane ewidencji zapisywane są w lokalnej bazie SQLite. Program nie wymaga zewnętrznego serwera bazy danych.</p>
+          </div>
+          <div class="local-facts" aria-label="Informacje techniczne">
+            <div class="local-fact"><span>System</span><span>Windows 10 / 11</span></div>
+            <div class="local-fact"><span>Źródła obrazu</span><span>RTSP, HLS / M3U8</span></div>
+            <div class="local-fact"><span>Baza danych</span><span>SQLite — lokalnie</span></div>
+            <div class="local-fact"><span>Eksport</span><span>CSV</span></div>
+          </div>
+        </div>
+
+        <div class="notes">
+          <article>
+            <h3>Jakość odczytu</h3>
+            <p>Wyniki zależą między innymi od jakości obrazu, kąta ustawienia kamery, oświetlenia i widoczności tablicy. Przed wdrożeniem warto wykonać test na docelowych kamerach.</p>
+          </article>
+          <article>
+            <h3>Integracje z automatyką</h3>
+            <p>Możliwość sterowania bramą lub szlabanem zależy od obsługiwanego protokołu, API urządzenia i poprawnej konfiguracji. Nie każde urządzenie będzie zgodne.</p>
+          </article>
+          <article>
+            <h3>Ekran mobilny</h3>
+            <p>Ograniczony ekran telefonu jest przeznaczony do pracy w tej samej prywatnej sieci Wi-Fi/LAN. Nie udostępnia pełnego panelu programu.</p>
+          </article>
+          <article>
+            <h3>Wersja próbna</h3>
+            <p>Aktualny instalator i informacje o wydaniu znajdują się na stronie GitHub Releases.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="download-section" id="pobieranie">
+      <div class="container">
+        <div class="download-intro">
+          <span class="eyebrow">Pobieranie i licencja</span>
+          <h2>Najpierw pobierz instalator.</h2>
+          <p>Plik instalacyjny jest dostępny bezpłatnie. Po instalacji wybierz licencję testową albo komercyjną, aby aktywować program.</p>
+        </div>
+
+        <div class="download-main">
+          <div>
+            <small>INSTALATOR WINDOWS · 64-BIT</small>
+            <h3>Rejestr Wjazdów — Setup.exe</h3>
+            <p>Aktualny plik z sekcji GitHub Releases.</p>
+          </div>
+          <a class="button primary button-large" href="https://github.com/rejestrwjazdow/RejestrWjazdow/releases/latest/download/REJESTR_WJAZDOW_Setup.exe">Pobierz instalator EXE <span class="arrow">↓</span></a>
+        </div>
+        <p class="license-notice"><strong>Ważne:</strong> do działania programu potrzebny jest plik licencji — testowej lub komercyjnej. Samo pobranie instalatora nie aktywuje programu.</p>
+
+        <div class="license-grid">
+          <article class="license-card">
+            <span class="license-label">7 dni · bezpłatnie</span>
+            <h3>Licencja testowa</h3>
+            <p>Chcesz sprawdzić Rejestr Wjazdów na własnych kamerach? Poproś o 7-dniową licencję próbną.</p>
+            <ol>
+              <li>Zainstaluj program i otwórz ekran aktywacji.</li>
+              <li>Skopiuj ID komputera wyświetlone w programie.</li>
+              <li>Wyślij ID z prośbą o licencję testową. Licencję przygotuję ręcznie i odeślę e-mailem.</li>
+            </ol>
+            <a class="button" href="https://mail.google.com/mail/?view=cm&fs=1&to=rejestrwjazdow%40gmail.com&su=Pro%C5%9Bba%20o%20licencj%C4%99%20testow%C4%85%20-%20Rejestr%20Wjazd%C3%B3w&body=Dzie%C5%84%20dobry%2C%0AProsz%C4%99%20o%207-dniow%C4%85%20licencj%C4%99%20testow%C4%85.%0AID%20komputera%3A%20%5Bwpisz%20ID%5D" target="_blank" rel="noopener noreferrer">Poproś o licencję testową <span class="arrow">↗</span></a>
+          </article>
+
+          <article class="license-card">
+            <span class="license-label">Po zakupie</span>
+            <h3>Licencja komercyjna</h3>
+            <p>Zakup licencji odbywa się przez profil Rejestru Wjazdów w serwisie Naffy.</p>
+            <ol>
+              <li>Przejdź do oferty i kup licencję.</li>
+              <li>Wyślij ID komputera, e-mail podany przy zakupie i numer zamówienia.</li>
+              <li>Po weryfikacji otrzymasz plik licencji. Standardowy czas realizacji to do 2 dni roboczych od otrzymania kompletnych danych.</li>
+            </ol>
+            <a class="button primary" href="https://www.naffy.io/vialog-rejestrwjazdow" target="_blank" rel="noopener noreferrer">Kup licencję na Naffy <span class="arrow">↗</span></a>
+          </article>
+        </div>
+
+        <div class="contact-strip" id="kontakt">
+          <div>
+            <h3>Masz pytanie?</h3>
+            <p>Kontakt w sprawie programu, aktywacji i licencji: <a class="email-address" href="https://mail.google.com/mail/?view=cm&fs=1&to=rejestrwjazdow%40gmail.com&su=Rejestr%20Wjazd%C3%B3w%20-%20kontakt" target="_blank" rel="noopener noreferrer">rejestrwjazdow@gmail.com</a></p>
+          </div>
+          <div class="download-actions">
+            <a class="button" href="https://mail.google.com/mail/?view=cm&fs=1&to=rejestrwjazdow%40gmail.com&su=Rejestr%20Wjazd%C3%B3w%20-%20kontakt" target="_blank" rel="noopener noreferrer">Napisz wiadomość <span class="arrow">↗</span></a>
+            <a class="button" href="https://www.naffy.io/vialog-rejestrwjazdow" target="_blank" rel="noopener noreferrer">Profil Naffy <span class="arrow">↗</span></a>
+            <a class="button" href="https://github.com/rejestrwjazdow/RejestrWjazdow" target="_blank" rel="noopener noreferrer">Repozytorium <span class="arrow">↗</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-wrap">
+      <span>© <span id="year">2026</span> Rejestr Wjazdów · Lokalny system ANPR/LPR</span>
+      <div class="footer-links">
+        <a href="https://github.com/rejestrwjazdow/RejestrWjazdow" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/rejestrwjazdow/RejestrWjazdow/releases/latest/download/REJESTR_WJAZDOW_Setup.exe">Pobierz EXE</a>
+        <a href="https://mail.google.com/mail/?view=cm&fs=1&to=rejestrwjazdow%40gmail.com&su=Rejestr%20Wjazd%C3%B3w%20-%20kontakt" target="_blank" rel="noopener noreferrer">Kontakt</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const toggle = document.getElementById('menuToggle');
+      const nav = document.getElementById('navLinks');
+      if (toggle && nav) {
+        toggle.addEventListener('click', () => {
+          const isOpen = nav.classList.toggle('open');
+          toggle.setAttribute('aria-expanded', String(isOpen));
+          toggle.setAttribute('aria-label', isOpen ? 'Zamknij menu' : 'Otwórz menu');
+          toggle.textContent = isOpen ? '×' : '☰';
+        });
+        nav.querySelectorAll('a').forEach(link => link.addEventListener('click', () => {
+          nav.classList.remove('open');
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.setAttribute('aria-label', 'Otwórz menu');
+          toggle.textContent = '☰';
+        }));
+      }
+      const year = document.getElementById('year');
+      if (year) year.textContent = new Date().getFullYear();
+    })();
+  </script>
+</body>
+</html>
